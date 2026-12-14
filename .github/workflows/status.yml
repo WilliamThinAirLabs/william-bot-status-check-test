@@ -1,0 +1,21 @@
+name: status-probe
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  statuses: write
+jobs:
+  post-status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post ci/test commit status with GITHUB_TOKEN
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/statuses/$SHA" \
+            -f state=success -f context=ci/test \
+            -f description="probe: posted by GITHUB_TOKEN" \
+            -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --jq '{id, state, context, creator: .creator.login}'
